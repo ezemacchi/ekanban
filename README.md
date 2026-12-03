@@ -2,290 +2,115 @@
 
 [![ci](https://github.com/ezemacchi/ekanban/actions/workflows/ci.yml/badge.svg)](https://github.com/ezemacchi/ekanban/actions/workflows/ci.yml)
 
-A [Herdr](https://herdr.dev) plugin: a status board over your spaces, in a popup,
-on a key.
-
-Herdr's own space list tells you what Herdr knows — label, panes, agent state.
-This adds the part only you know: what you've actually started, what's finished,
-and what's parked because you're waiting on a person or something outside the
-machine.
-
-```
- ▾ List                                                    🔔 1 space · 4 live · archive hidden
-
- ▾ Triage (0)
- ▾ Todo (0)
- ▾ In Progress (2)
-   dev-stream             ~/src/github.com/example/dev-stream                        ·working
-   ekanban                ~/src/github.com/ezemacchi/ekanban                            ·idle
- ▾ Waiting (2)
-   🔔 docs-site           vendor SLA response, chased 2026-07-18                     ·blocked
- ❯ api-gateway            waiting on Dave re: API key                                   ·idle
- ▸ Done (0)
-
- 1 Triage  2 Todo  3 In Progress  4 Waiting  5 Done
- K table · d detail · v move · n note · enter jump · ? help
-```
-
-Statuses are yours: rename them, reorder them, invent new ones. The dim right
-column is Herdr's agent state — a hint only. It never groups, sorts, or
-overrides anything you set.
-
-`K` cycles the same board through three views. The **table** is the flat one —
-every space on a line, in aligned columns, including the fields the list has no
-room for:
+A [Herdr](https://herdr.dev) plugin for Windows that puts the work your agents
+do on a kanban. In a repository each ticket worktree is a card, and its column
+is where the ticket is in delivery -- To Do, Working, Reviewing, Shipping, To
+QA -- worked out from git, its pull request and the build server rather than
+set by hand. A card says what its agents are doing, what it is waiting for,
+and whether it needs you.
 
 ```
- Board                                                                            5 live · archive hidden
-   SPACE                ↓STATUS     NOTE                                              AGENT    CHANGED
-   dev-stream           In Progress —                                                 idle     just now
-   ekanban     In Progress —                                                 working  2h ago
- ❯ api-gateway          Waiting     waiting on Dave re: API key rotation — he's back  idle     10m ago
-   docs-site            Waiting     vendor SLA response, chased 2026-07-18            blocked  1d ago
-   billing              Done        —                                                 idle     3d ago
+ ▾ Kanban   / Search tickets, titles, notes                                              ● 1 needs you   A Archive 0
+
+ ▾ To Do 1                 ▾ Working 2               ▾ Reviewing 1             ▸ Shipping 0 ▾ To QA 1
+ ───────────────────────── ───────────────────────── ───────────────────────── ──────────── ─────────────────────────
+ ╭─ ABC-12 ──────────────╮ ╭─ ABC-7 ────────── ?1 ─╮ ╭─ ABC-9 ───────────────╮              ╭─ ABC-3 ───────────────╮
+ │ Show an empty state   │ │ Keep the table header │ │ Export the filtered   │              │ Filter the list by    │
+ │ when the list has no… │ │ in view while the     │ │ rows to CSV           │              │ date                  │
+ ╰───────────────────────╯ │ list scrolls          │ │ PR #184 · CI green    │              │ PR #136 · in main     │
+                           │ 1 question for Ana ·  │ ╰───────────────────────╯              ╰───────────────────────╯
+                           │ Implementer working   │
+                           │ Implementer, round 2  │
+                           │ ───────────────────── │
+                           │  ⏎ Go   . ⋯           │
+                           ╰───────────────────────╯
+                           ╭─ ABC-8 ─────────── ● ─╮
+                           │ Remember the column   │
+                           │ widths                │
+                           │ Reviewer needs you    │
+                           ╰───────────────────────╯
+
+ CI and git read at 13:04
+  / Search    d Detail    s Move    o Orchestrator    Q Questions    y Copy    B Broadcast    U Update branches
 ```
 
-No groups, no collapse, and it's the only view you can re-sort: `o` cycles
-status → name → changed, and `↓` marks the column in force. Sorting by status
-lays the rows out exactly as the list groups them, so `v` still works there.
+A card that needs you -- an agent asking, a failed build, a question for you --
+has a red dot, and the top bar counts them: `!` goes to the next one. `?1` in a
+card's border is an open question of its run. The selected card opens up with
+a button for each thing it can do, and `⋯` (or `.`) holds the rest.
 
-The **kanban** is columns, one per status:
+The show action (see Install) opens the board for wherever you are:
 
-```
- Board                                                                          5 live · archive hidden
-
- Todo 0                   In Progress 2            Waiting 2                Done 1
- ──────────────────────── ──────────────────────── ──────────────────────── ────────────────────────
- —                          dev-stream             ❯ api-gateway              billing
-                            ·idle                    waiting on Dave re:      ·idle
-                                                     API key rotation
-                            ekanban         ·idle
-                            ·working
-                                                     docs-site
-                                                     vendor SLA response,
-                                                     chased 2026-07-18
-                                                     ·blocked
-```
-
-A column *is* a status, so `v` then `h`/`l` walks a card sideways to retag it,
-and `j`/`k` reorders within the column. The view you were last in is remembered.
-
-Rows can only ever show a truncated note, so the list keeps a detail pane
-alongside. It tracks the cursor with no keypress needed, and shows the note in
-full along with the path, workspace, and when the status last changed. `d` hides
-it if you want the room back. In kanban the columns already use the width, so
-`d` opens the same detail as a modal instead — and you can keep browsing with
-`j`/`k`, or edit with `n`, without closing it.
-
-## Pull request context
-
-If a space's directory has a pull request for its current branch, the board
-shows it: number, state, review decision and CI checks. Worktrees are the case
-this suits best — one branch per space, so one PR per row.
-
-```
-   SPACE                STATUS      NOTE                          PR                   AGENT
-   billing              In Progress —                             #130 ● changes ·     working
-   docs-site            Waiting     —                             #119 ○ ✗             blocked
- ❯ api-gateway          Waiting     waiting on Dave re: API key   #123 ● approved ✓    idle
-```
-
-`●` open · `○` draft · `◆` merged · `✕` closed, then the review decision, then
-checks `✓` pass `✗` fail `·` running, then `conflict` or `behind` when the
-branch cannot land as it stands. A mergeable branch says nothing — the column
-is for what needs doing, and GitHub computes mergeability lazily, so an
-un-computed state is left blank rather than guessed. A row is coloured by whatever most needs
-attention: failing checks first, then changes-requested. `gp` opens the
-selected space's PR in a browser.
-
-**PR state is context, never control.** It never sets a status, moves a row, or
-reorders anything — the same rule the agent hint follows. You drive status; this
-just tells you what GitHub thinks while you decide.
-
-`gf` takes the failing check further: it hands the agent in that space the
-check's name, the end of its log, and the link — typed into its input, unsent,
-like everything else here.
-
-```
-CI is failing on #123: build (and 1 other check)
-
---- FAIL: TestBoardKeepsOrder (0.00s)
-    board_test.go:88: order = [b a], want [a b]
-FAIL	github.com/o/r/internal/board	0.312s
-
-https://github.com/o/r/actions/runs/1/job/2
-```
-
-The log comes from `gh run view --log-failed`, trimmed to the end of the failed
-step, with the timestamps, group markers and colour codes taken out. Checks
-outside Actions — CircleCI, Buildkite — have no log to fetch, so those send the
-name and the link, which is what you would have copied anyway.
-
-## Talking to a space's agent
-
-`m` types a message into the agent running in the selected space and takes you
-there — **without submitting it**. On the board of tickets that agent is the
-ticket's orchestrator, found as the broadcast finds it, so role agents open
-beside it do not get in the way. You read it, add a line, press enter. The
-board is where you notice that something is blocked; this is how you say
-something about it without hunting for the right window.
-
-It asks rather than guesses. Panes with no agent are skipped (shells, plugin
-sidebars, this board). When a ticket has no orchestrator open, or a space runs
-several agents, a chooser lists the agents there, each by its tab, with the
-last lines of the highlighted one's pane beside it, read live, so you can see
-which is which; the one you choose gets the message, this once. Nothing is
-renamed or remembered: typing a review comment into the wrong agent is worse
-than asking.
-An agent waiting at a prompt is refused too: what you type would land in its
-dialog. Answer the prompt first.
-
-## How pull requests are found
-
-The PR comes from the space's branch, and once found, from its own URL — which
-still reaches it after the branch has moved on. A merged or closed one goes back
-to the branch, so the row finds whatever replaced it.
-
-It reads through the `gh` CLI, so it uses your existing login and needs no
-token. Results are cached beside the board and refreshed when you open it, so
-the board paints instantly and fills in as answers arrive.
-
-Nothing is refetched on Herdr's event stream: an event says the workspace list
-may have changed, which is no reason to re-ask GitHub, re-read a worktree, or
-re-push a token Herdr already has. A space that has just opened is worked up at
-once; everything else ages out on its own clock, or on `r`. On a session of
-thirty spaces with agents running, that is the difference between a board that
-idles and one that keeps Herdr busy for as long as it is open.
-
-No repo and no PR look the same — an empty column. A **missing or logged-out
-`gh` says so once**, because Herdr launches plugins with a minimal PATH: left
-silent, the whole feature would vanish and look identical to having no PRs.
-
-The short form is also pushed as a `$pr` token, if you want it in the sidebar:
-
-```toml
-[ui.sidebar.spaces]
-rows = [
-  ["state_icon", "workspace"],
-  ["branch", "$status"],
-  ["$pr"],
-]
-```
-
-## Notifications and the bell
-
-A watcher polls your spaces' pull requests in the background, every two minutes,
-and raises a Herdr notification when something actually changes:
-
-| | |
+| Where you are | What it shows |
 |---|---|
-| checks pass → fail | the thing you were waiting on just broke |
-| a review lands | approved, or changes requested |
-| clean → conflict | needs a rebase before it can land |
-| merged or closed | the work landed, or didn't |
+| a ticket's workspace, whose worktree holds a run | [the ticket board](#the-ticket-board): the team of agents running that ticket, a card per role, with its orchestrator, what the run is doing now and its open questions |
+| anywhere else in a repository or its worktrees | [the repository board](#the-repository-board): its tickets in delivery columns, and with `[jira]` and `[reviews]` set, the tickets that have no worktree yet and the pull requests waiting on your review |
+| anywhere else | [the space board](#the-space-board): your Herdr spaces under statuses you give them, with a note on what each one is waiting for |
 
-For a ticket worktree it also reads the same pipeline the repository board
-does -- the run's files, the agents in Herdr, git and the build server -- so
-these need no GitHub and work wherever the code is hosted:
+The boards are drawn from the same pieces -- columns, cards, buttons, menus --
+and take the mouse as well as the keys. Every button shows its key, and
+follows `[keys]` when you rebind it.
 
-| | |
-|---|---|
-| the orchestrator finishes | its turn is over: look at what it did |
-| the orchestrator stops at a prompt | it is waiting for you to answer there |
-| a new question for you | the run wrote one in its state file |
-| its pull request merged | whoever merged it, as soon as the merge is fetched |
-| its branch is already in its target | its own commits reached the target without a merge of its pull request: a squash, a rebase, another branch that carried them |
+## Install
 
-The target branches are fetched and the build server reread every five
-minutes at most; the polls between use the last reading. What it last saw of
-each ticket is kept in `tickets-seen.json` beside the board, so a restart does
-not announce anything twice, and a ticket first seen is not news.
-
-"Finished" goes by the number Herdr gives each finished turn
-(`completion_seq`), not by the Done badge: Done only means finished and not
-yet looked at, so a turn you glanced at before the poll, or two turns between
-polls, would otherwise go unannounced. On a Herdr too old to send the number,
-the Done badge stands in.
-
-**Only changes, never states.** A failing check is announced once, not on every
-poll — notifying on state trains you to ignore the notifications.
-
-Herdr toasts are transient: fired while you are away, they are gone. So every
-notification is also recorded, and the space wears a 🔔 until you look at it.
-Selecting the row clears it; the count in the header means a bell inside a
-collapsed group or an off-screen column is still visible. The detail view spells
-out what happened, and names the checks that are failing rather than just saying
-some are.
-
-The watcher starts when Herdr does, through a `[[startup]]` hook, and again
-after a live handoff — so a pull request going red reaches you whether or not
-you have opened the board. Opening the board starts one too, if none is
-running. It holds an event subscription, which does double duty: Herdr closing
-drops the connection so the watcher exits at once rather than discovering the
-loss on its next tick, and events nudge it to poll then instead of waiting out
-the timer. A workspace appearing or closing polls everything; an agent changing
-status -- an orchestrator finishing, or stopping at a prompt -- rereads the
-tickets only, at most every ten seconds, since an agent says nothing about pull
-requests. A burst of events still costs one poll.
-
-Herdr also ends a subscription while staying up: it drops a subscriber that
-fell behind (`events_lost`), and refuses one naming a pane that just closed.
-The watcher then subscribes again and polls everything to catch up; only Herdr
-not answering at all ends it.
-
-Lookups are both bounded and paced: a few calls run at once, and a token bucket
-meters how fast they leave. Concurrency alone is not enough — four workers will
-still fire fifty requests at a fifty-space board as fast as they can cycle.
-Foreground and background differ on purpose: with the board open you are waiting
-for an answer, so it favours latency; the watcher has two minutes and nobody
-looking, so it trickles.
-
-A lockfile means there is only ever one watcher, however many times you open the
-board, and it covers every space across every repo. Run it by hand with
-`ekanban watch` if you would rather.
-
-It follows the Herdr session that started it. If you run named sessions
-side by side, spaces in the other one are outside its view.
-
-### Telling an agent
-
-A toast reaches you; an agent working for you -- one that keeps an eye on
-your runs -- hears nothing unless someone tells it, so it ends up asking "has
-it finished yet?" for you. `ekanban relay`, run in that agent's pane, points
-the watcher's notices at it as well:
+ekanban runs on Windows, and installing it compiles it, so Go must be on
+`PATH`:
 
 ```powershell
-ekanban.exe relay                  # this pane's agent gets the notices
-ekanban.exe relay --pane w3:p2     # or another pane's
-ekanban.exe relay --show           # where they go, and what is waiting
-ekanban.exe relay --off
+herdr plugin install ezemacchi/ekanban -y
 ```
 
-Every notice the watcher raises is then also sent to that agent, as one
-message starting with `[ekanban]`, once the agent is idle or done:
-`[ekanban] ABC-1 · orchestrator finished; #9 merged — ABC-2`. One that is
-working, or waiting at a dialog for you, is not interrupted; what is raised
-meanwhile waits, and goes in one message when it is free. The relay follows
-the pane rather than the agent's name, which Herdr clears when an agent
-restarts, and it ends by itself when the pane closes. There is one relay:
-pointing it at another pane moves it.
+For local development, point Herdr at a working tree instead. No build runs,
+so you compile it yourself:
 
-The message is submitted like anything typed there, so text you have half
-written in that agent's input goes with it.
+```powershell
+git clone https://github.com/ezemacchi/ekanban
+cd ekanban; go build -trimpath -o bin\ekanban.exe .\cmd\ekanban
+herdr plugin link .
+```
 
-## Inside a repository
+`AGENTS.md` walks a coding agent through installing and setting it up.
+
+Then bind a key in `%APPDATA%\herdr\config.toml`:
+
+```toml
+[[keys.command]]
+key = "prefix+d"
+type = "plugin_action"
+command = "ekanban.open"
+description = "Space board"
+```
+
+and reload: `herdr server reload-config`.
+
+`prefix+d` is unbound in Herdr's default keymap. A `keys.command` entry silently
+shadows a built-in, so check the config reference before picking another —
+`prefix+b` is `toggle_sidebar` and `prefix+k` is `focus_pane_up`, both easy to
+lose by accident. `herdr config check` validates the file.
+
+`ekanban.show` is the other action worth a key. It shows the board for
+wherever you are: the workspace's `board` tab when it has one, else a new
+`board` tab (first in the workspace) when you are in an agent's pane, else the
+board over the current pane until you quit or jump. The board in a tab stays
+open when a card sends you elsewhere.
+
+```toml
+[[keys.command]]
+key = "prefix+shift+k"
+type = "plugin_action"
+command = "ekanban.show"
+description = "open the kanban"
+```
+
+Requires Herdr 0.7.5+ and Go.
+
+## The repository board
 
 Open the board in a repository and its columns are where each ticket is in
-delivery, worked out from git and the build server rather than set by you. You
-can still move a card by hand when you know better; the board marks it and
-takes over again as soon as it learns something new.
-
-```
- To Do 1          Working 2           Reviewing 3          Shipping 0   To QA 2
- ABC-12           ABC-7               ABC-9                —            ABC-3
- workspace clo…   Sticky header       PR #184 · build ok                PR #136
-                  Implementer                                           shipped to dev
-```
+delivery, worked out from git and the build server rather than set by you; the
+board at the top of this page is one. You can still move a card by hand when
+you know better: the board marks it and takes over again as soon as it learns
+something new.
 
 A card is a ticket worktree, named by its ticket key. Its column comes from a
 chain of rules: deployed, merged, not started, working, landed. The first rule
@@ -341,6 +166,7 @@ repository's `.ekanban.toml`:
 [pipeline]
 manual_moves = false
 ```
+
 A card reads in three steps. Its key sits in the top border with the ticket's
 type, and its title under it. A card that asks for you (an agent waiting on you,
 a failed build, a pull request Bitbucket blocks) has a red border and a red dot,
@@ -354,10 +180,47 @@ notes each agent change.
 ### The ticket board
 
 A team run keeps a folder in its worktree, `.runs/<KEY>/STATE.md` by default.
-The ticket board opens as a tab of the ticket's workspace and shows one card per
-role of the run's team: pending, working, waiting on you, done. Under it are the
-run's objective, current step and open questions, and a list of what the agents
-did. `enter` goes to a role's tab, and `o` goes to the agent running the team
+The ticket board opens as a tab of the ticket's workspace -- the show action
+there opens it, or makes it when it is missing -- and shows one card per role
+of the run's team: pending, working, waiting on you, done. Above the roles are
+the ticket's objective, its links and its orchestrator; under them, what the
+run is doing now, what the agents did, and its questions:
+
+```
+ ABC-7                                                    example · main · feat/ABC-7-sticky-header
+
+ Keep the table header in view while the list scrolls, in every list of the app.
+  t Ticket ABC-7 ↗    p Prototype E2_US_07 ↗
+
+ Orchestrator  idle · waiting for the implementer                         o Go there    O Relaunch
+
+ ▾ Pending 2               ▾ Working 1               ▸ Waiting on you 0 ▾ Done 1
+ ───────────────────────── ───────────────────────── ────────────────── ─────────────────────────
+ ❯ ○ Reviewer              ╭─ Implementer ─────────╮                      ✓ Planner
+   ○ QA                    │ working               │
+                           ╰───────────────────────╯
+
+ ▾ Now
+   Implementer, round 2: the header sticks; the reviewer asked for the narrow layout too.
+
+ ▾ Activity 2
+   Implementer started
+   Planner finished
+
+ ▾ Questions for you 1
+   - Which model runs the reviewer?
+
+ ▾ Open questions 2
+   Ana
+   - Product (Ana): which caption on the empty list?   ↗ Chat with Ana
+   Bo
+   - Technical (Bo): keep the old header behind a setting?
+
+ run read at 13:04
+  ⏎ Go    o Orchestrator    t Ticket    p Prototype    a Ask    r Refresh         ? Help    q Quit
+```
+
+`enter` goes to a role's tab, and `o` goes to the agent running the team
 (its orchestrator), or starts one with a prompt to resume the run. `o` only goes
 to an orchestrator that is open, so for one that is dead, hung at an empty
 prompt, or on the wrong model there is `O` (the orchestrator line's Relaunch
@@ -784,65 +647,313 @@ its builder to the map `cmd/ekanban` hands to `reviews.New`. `kind` and
 `command` are read from `config.toml` only, since they choose where a token
 goes and what runs; a repository's `.ekanban.toml` may set `column`.
 
-## Install
+## Talking to an agent
 
-ekanban runs on Windows, and installing it compiles it, so Go must be on
-`PATH`:
+`m` types a message into the agent running in the selected space and takes you
+there — **without submitting it**. On the board of tickets that agent is the
+ticket's orchestrator, found as the broadcast finds it, so role agents open
+beside it do not get in the way. You read it, add a line, press enter. The
+board is where you notice that something is blocked; this is how you say
+something about it without hunting for the right window.
+
+It asks rather than guesses. Panes with no agent are skipped (shells, plugin
+sidebars, this board). When a ticket has no orchestrator open, or a space runs
+several agents, a chooser lists the agents there, each by its tab, with the
+last lines of the highlighted one's pane beside it, read live, so you can see
+which is which; the one you choose gets the message, this once. Nothing is
+renamed or remembered: typing a review comment into the wrong agent is worse
+than asking.
+An agent waiting at a prompt is refused too: what you type would land in its
+dialog. Answer the prompt first.
+
+## Notifications and the bell
+
+A watcher polls your spaces' pull requests in the background, every two minutes,
+and raises a Herdr notification when something actually changes:
+
+| | |
+|---|---|
+| checks pass → fail | the thing you were waiting on just broke |
+| a review lands | approved, or changes requested |
+| clean → conflict | needs a rebase before it can land |
+| merged or closed | the work landed, or didn't |
+
+For a ticket worktree it also reads the same pipeline the repository board
+does -- the run's files, the agents in Herdr, git and the build server -- so
+these need no GitHub and work wherever the code is hosted:
+
+| | |
+|---|---|
+| the orchestrator finishes | its turn is over: look at what it did |
+| the orchestrator stops at a prompt | it is waiting for you to answer there |
+| a new question for you | the run wrote one in its state file |
+| its pull request merged | whoever merged it, as soon as the merge is fetched |
+| its branch is already in its target | its own commits reached the target without a merge of its pull request: a squash, a rebase, another branch that carried them |
+
+The target branches are fetched and the build server reread every five
+minutes at most; the polls between use the last reading. What it last saw of
+each ticket is kept in `tickets-seen.json` beside the board, so a restart does
+not announce anything twice, and a ticket first seen is not news.
+
+"Finished" goes by the number Herdr gives each finished turn
+(`completion_seq`), not by the Done badge: Done only means finished and not
+yet looked at, so a turn you glanced at before the poll, or two turns between
+polls, would otherwise go unannounced. On a Herdr too old to send the number,
+the Done badge stands in.
+
+**Only changes, never states.** A failing check is announced once, not on every
+poll — notifying on state trains you to ignore the notifications.
+
+Herdr toasts are transient: fired while you are away, they are gone. So every
+notification is also recorded, and the space wears a 🔔 until you look at it.
+Selecting the row clears it; the count in the header means a bell inside a
+collapsed group or an off-screen column is still visible. The detail view spells
+out what happened, and names the checks that are failing rather than just saying
+some are.
+
+The watcher starts when Herdr does, through a `[[startup]]` hook, and again
+after a live handoff — so a pull request going red reaches you whether or not
+you have opened the board. Opening the board starts one too, if none is
+running. It holds an event subscription, which does double duty: Herdr closing
+drops the connection so the watcher exits at once rather than discovering the
+loss on its next tick, and events nudge it to poll then instead of waiting out
+the timer. A workspace appearing or closing polls everything; an agent changing
+status -- an orchestrator finishing, or stopping at a prompt -- rereads the
+tickets only, at most every ten seconds, since an agent says nothing about pull
+requests. A burst of events still costs one poll.
+
+Herdr also ends a subscription while staying up: it drops a subscriber that
+fell behind (`events_lost`), and refuses one naming a pane that just closed.
+The watcher then subscribes again and polls everything to catch up; only Herdr
+not answering at all ends it.
+
+Lookups are both bounded and paced: a few calls run at once, and a token bucket
+meters how fast they leave. Concurrency alone is not enough — four workers will
+still fire fifty requests at a fifty-space board as fast as they can cycle.
+Foreground and background differ on purpose: with the board open you are waiting
+for an answer, so it favours latency; the watcher has two minutes and nobody
+looking, so it trickles.
+
+A lockfile means there is only ever one watcher, however many times you open the
+board, and it covers every space across every repo. Run it by hand with
+`ekanban watch` if you would rather.
+
+It follows the Herdr session that started it. If you run named sessions
+side by side, spaces in the other one are outside its view.
+
+### Telling an agent
+
+A toast reaches you; an agent working for you -- one that keeps an eye on
+your runs -- hears nothing unless someone tells it, so it ends up asking "has
+it finished yet?" for you. `ekanban relay`, run in that agent's pane, points
+the watcher's notices at it as well:
 
 ```powershell
-herdr plugin install ezemacchi/ekanban -y
+ekanban.exe relay                  # this pane's agent gets the notices
+ekanban.exe relay --pane w3:p2     # or another pane's
+ekanban.exe relay --show           # where they go, and what is waiting
+ekanban.exe relay --off
 ```
 
-For local development, point Herdr at a working tree instead. No build runs,
-so you compile it yourself:
+Every notice the watcher raises is then also sent to that agent, as one
+message starting with `[ekanban]`, once the agent is idle or done:
+`[ekanban] ABC-1 · orchestrator finished; #9 merged — ABC-2`. One that is
+working, or waiting at a dialog for you, is not interrupted; what is raised
+meanwhile waits, and goes in one message when it is free. The relay follows
+the pane rather than the agent's name, which Herdr clears when an agent
+restarts, and it ends by itself when the pane closes. There is one relay:
+pointing it at another pane moves it.
 
-```powershell
-git clone https://github.com/ezemacchi/ekanban
-cd ekanban; go build -trimpath -o bin\ekanban.exe .\cmd\ekanban
-herdr plugin link .
+The message is submitted like anything typed there, so text you have half
+written in that agent's input goes with it.
+
+## The space board
+
+Outside a repository the board is over all your Herdr spaces. Herdr's own
+space list tells you what Herdr knows -- label, panes, agent state. This adds
+the part only you know: what you've actually started, what's finished, and
+what's parked because you're waiting on a person or something outside the
+machine.
+
+```
+ ▾ Kanban   / Search spaces, paths, notes                   ● 2 need you  6 live   a show archived
+
+ ▾ Triage 1                 ▸ Todo 0 ▾ In Progress 2            ▾ Waiting 2                ▸ Done 1
+ ────────────────────────── ──────── ────────────────────────── ────────────────────────── ────────
+ ╭─ scratch ──────────────╮          ╭─ dev-stream ─────── ● ─╮ ╭─ api-gateway ──────────╮
+ ╰────────────────────────╯          │ #130 ● changes ·       │ │ waiting on Dave re:    │
+                                     ╰────────────────────────╯ │ API key rotation       │
+                                     ╭─ ekanban ──────────────╮ │ #123 ● approved ✓      │
+                                     │ agent idle             │ │ agent idle             │
+                                     ╰────────────────────────╯ │ ────────────────────── │
+                                                                │  ⏎ Go   . ⋯            │
+                                                                ╰────────────────────────╯
+                                                                ╭─ docs-site ──────── ● ─╮
+                                                                │ vendor SLA response,…  │
+                                                                │ #119 ○ ✗               │
+                                                                ╰────────────────────────╯
+
+ 1 Triage  2 Todo  3 In Progress  4 Waiting  5 Done
+  / Search    s Status    n Note    v Move    d Detail                                      ? Help
 ```
 
-`AGENTS.md` walks a coding agent through installing and setting it up.
+Statuses are yours: rename them, reorder them, invent new ones, all in the
+`S` manager. A card shows what matters most about its space: the note you
+wrote on it (`n`), its pull request, or Herdr's agent state -- a hint only,
+which never groups, sorts, or overrides anything you set. `1`–`9` file the
+selected space under a status, numbered along the bottom, and `s` picks one
+from a list. A column *is* a status, so `v` then `h`/`l` walks a card sideways
+to retag it, and `j`/`k` reorders it within the column.
 
-Then bind a key in `%APPDATA%\herdr\config.toml`:
+`K` cycles the board through three views, and the one you were last in is
+remembered; a new board starts on the list. The **list** groups the spaces
+under their statuses and keeps a detail pane alongside. It tracks the cursor
+with no keypress needed, and shows the note in full along with the path,
+workspace, pull request and when the status last changed. `d` hides it if you
+want the room back:
+
+```
+ ▾ List   / Search spaces, paths, notes                     ● 2 need you  6 live   a show archived
+
+ ▾ Triage 1                                                │ api-gateway
+   scratch                 C:\tmp\scratch                  │ ─────────────────────────────────────
+ ▸ Todo 0                                                  │ STATUS     Waiting
+ ▾ In Progress 2                                           │ NOTE        ✎ waiting on Dave re:
+   ● dev-stream            C:\tmp\dev-st… #130 ● changes · │               API key rotation
+   ekanban                 C:\tmp\ekanban       agent idle │ AGENT      agent idle
+ ▾ Waiting 2                                               │ PULL REQ   #123 open · approved
+ ❯ api-gateway             waiting on D… #123 ● approved ✓ │            checks pass ✓
+   ● docs-site             vendor SLA response, … #119 ○ ✗ │ WORKSPACE  C:\tmp\api-gateway
+ ▸ Done 1                                                  │            live · w3 · idle
+                                                           │            changed 10m ago
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │
+                                                           │  ⏎ Go   s Status   n Note   gp PR
+                                                           │  v Move   R Rename   m Message
+                                                           │  x Forget
+ 1 Triage  2 Todo  3 In Progress  4 Waiting  5 Done
+  / Search    s Status    n Note    v Move    ⏎ Go    d Detail pane                         ? Help
+```
+
+The **table** is the flat one: every space on a line, in aligned columns,
+including the fields the list has no room for (there is one under Pull request
+context). It is the only view you can re-sort: `o` cycles status → name →
+changed, and `↓` marks the column in force. Sorting by status lays the rows out
+exactly as the list groups them, so `v` still works there. The kanban and the
+table already use the width, so there `d` opens the same detail as a modal
+instead -- and you can keep browsing with `j`/`k`, or edit with `n`, without
+closing it.
+
+### Pull request context
+
+If a space's directory has a pull request for its current branch, the board
+shows it: number, state, review decision and CI checks. Worktrees are the case
+this suits best — one branch per space, so one PR per row.
+
+```
+ ▾ Table   / Search spaces, paths, notes                    ● 2 need you  6 live   a show archived
+
+   SPACE                ↓STATUS     NOTE                PR                       AGENT    CHANGED
+   scratch              Triage      —                   —                        —        —
+   ● dev-stream         In Progress —                   #130 ● changes ·         working  just now
+   ekanban              In Progress —                   —                        idle     2h ago
+ ❯ api-gateway          Waiting     waiting on Dave re… #123 ● approved ✓        idle     10m ago
+   ● docs-site          Waiting     vendor SLA respons… #119 ○ ✗                 blocked  1d ago
+   billing              Done        —                   —                        idle     3d ago
+
+ 1 Triage  2 Todo  3 In Progress  4 Waiting  5 Done
+  / Search    s Status    n Note    o Sort    d Detail                                      ? Help
+```
+
+`●` open · `○` draft · `◆` merged · `✕` closed, then the review decision, then
+checks `✓` pass `✗` fail `·` running, then `conflict` or `behind` when the
+branch cannot land as it stands. A mergeable branch says nothing — the column
+is for what needs doing, and GitHub computes mergeability lazily, so an
+un-computed state is left blank rather than guessed. A row is coloured by whatever most needs
+attention: failing checks first, then changes-requested. `gp` opens the
+selected space's PR in a browser.
+
+**PR state is context, never control.** It never sets a status, moves a row, or
+reorders anything — the same rule the agent hint follows. You drive status; this
+just tells you what GitHub thinks while you decide.
+
+`gf` takes the failing check further: it hands the agent in that space the
+check's name, the end of its log, and the link — typed into its input, unsent,
+like everything else here.
+
+```
+CI is failing on #123: build (and 1 other check)
+
+--- FAIL: TestBoardKeepsOrder (0.00s)
+    board_test.go:88: order = [b a], want [a b]
+FAIL	github.com/o/r/internal/board	0.312s
+
+https://github.com/o/r/actions/runs/1/job/2
+```
+
+The log comes from `gh run view --log-failed`, trimmed to the end of the failed
+step, with the timestamps, group markers and colour codes taken out. Checks
+outside Actions — CircleCI, Buildkite — have no log to fetch, so those send the
+name and the link, which is what you would have copied anyway.
+
+### How pull requests are found
+
+This is the space board's way. The repository board does not use `gh`: it
+finds a ticket's pull request from its run, its merge commits and the build
+server.
+
+The PR comes from the space's branch, and once found, from its own URL — which
+still reaches it after the branch has moved on. A merged or closed one goes back
+to the branch, so the row finds whatever replaced it.
+
+It reads through the `gh` CLI, so it uses your existing login and needs no
+token. Results are cached beside the board and refreshed when you open it, so
+the board paints instantly and fills in as answers arrive.
+
+Nothing is refetched on Herdr's event stream: an event says the workspace list
+may have changed, which is no reason to re-ask GitHub, re-read a worktree, or
+re-push a token Herdr already has. A space that has just opened is worked up at
+once; everything else ages out on its own clock, or on `r`. On a session of
+thirty spaces with agents running, that is the difference between a board that
+idles and one that keeps Herdr busy for as long as it is open.
+
+No repo and no PR look the same — an empty column. A **missing or logged-out
+`gh` says so once**, because Herdr launches plugins with a minimal PATH: left
+silent, the whole feature would vanish and look identical to having no PRs.
+
+The short form is also pushed as a `$pr` token, if you want it in the sidebar:
 
 ```toml
-[[keys.command]]
-key = "prefix+d"
-type = "plugin_action"
-command = "ekanban.open"
-description = "Space board"
+[ui.sidebar.spaces]
+rows = [
+  ["state_icon", "workspace"],
+  ["branch", "$status"],
+  ["$pr"],
+]
 ```
 
-and reload: `herdr server reload-config`.
-
-`prefix+d` is unbound in Herdr's default keymap. A `keys.command` entry silently
-shadows a built-in, so check the config reference before picking another —
-`prefix+b` is `toggle_sidebar` and `prefix+k` is `focus_pane_up`, both easy to
-lose by accident. `herdr config check` validates the file.
-
-`ekanban.show` is the other action worth a key. It shows the board for
-wherever you are: the workspace's `board` tab when it has one, else a new
-`board` tab (first in the workspace) when you are in an agent's pane, else the
-board over the current pane until you quit or jump. The board in a tab stays
-open when a card sends you elsewhere.
-
-```toml
-[[keys.command]]
-key = "prefix+shift+k"
-type = "plugin_action"
-command = "ekanban.show"
-description = "open the kanban"
-```
-
-Requires Herdr 0.7.5+ and Go.
-
-## The board beside your panes
+### The board beside your panes
 
 The board also renders narrow, for a region down the right-hand side of the
 window: the grouped list only, with no detail pane and no layout switching — a
 narrow board has no room for the table and kanban arrangements, and switching
 there would overwrite the layout the popup remembers.
+
+```
+ ▾ Triage                             1
+ ❯ scratch
+ ▾ Todo                               0
+ ▾ In Progress                        2
+   dev-stream                 #130 ●· ◐
+   ekanban                            ·
+ ▾ Waiting                            2
+   api-gateway waiting on Da… #123 ●✓ ·
+   docs-site vendor SLA resp… #119 ○✗ ◆
+ ▸ Done                               1
+```
 
 One action opens it:
 
@@ -862,7 +973,7 @@ description = "Board on the right"
 
 It opens as a split to the right of the focused pane.
 
-### What the narrow rows show
+#### What the narrow rows show
 
 The popup's row spends 22 columns on a padded name whatever the width is, and
 gives the rest to a path. Neither survives down the side of a window, so the
@@ -878,7 +989,7 @@ markers, and each thing beside it earns its room:
 
 A filter has no header to live in here, so it shows along the bottom instead.
 
-## Status in the Spaces sidebar
+### Status in the Spaces sidebar
 
 The board mirrors each status into the workspace's `status` metadata token, so
 it can show in Herdr's native Spaces sidebar too. Add `$status` to a row:
@@ -910,6 +1021,52 @@ one in the `S` manager. It is marked there, and it can sit anywhere in the
 order, so rearranging the board never silently changes which status goes quiet.
 A board that has never named one falls back to the first.
 
+### Filtering and ordering
+
+`F` narrows the board to whichever status the cursor is on — no picker, since
+you are already standing on the group you want. `F` again, or `esc`, restores
+everything. On the kanban, a click on a column's name does the same. It
+applies to all three views, and the top bar says so with a chip whose `✕`
+lifts it, because an empty board that does not explain itself just looks
+broken.
+
+`O` pushes the board's order onto Herdr: the Spaces sidebar is reordered to
+match, statuses first and then however you arranged them by hand.
+
+That is a deliberate keypress rather than something the board does
+continuously, because reordering somebody's sidebar every time a status changed
+would fight anyone who arranges their spaces themselves. Herdr can filter its
+*Agent* panel by a metadata token — the board's `$status` works there — but not
+its Spaces panel, and plenty of spaces have no agent at all. Moving workspaces
+is the only mechanism that reaches Spaces.
+
+### How state works
+
+Herdr workspace ids (`w4`, `w5`) are reassigned every session, so they're
+useless as a durable key. Statuses are keyed by **canonical directory path**
+instead: a status set today is still on the project when you reopen it next
+week, in a new session, with a different workspace id.
+
+Two axes are deliberately kept apart:
+
+- **Status** is yours, and it groups the board. A live space marked Done sits in
+  the Done group.
+- **Liveness** is Herdr's, and it decides main list vs archive. Close a space in
+  Herdr and it moves behind `a` with its status intact; `enter` reopens it.
+
+Everything lives in one file, `$HERDR_PLUGIN_STATE_DIR/board.json` — status
+definitions and per-directory entries together, written atomically. It's
+hand-editable if you'd rather.
+
+Rows sort by most-recently-touched until you arrange a column by hand with `v`.
+After that the arrangement sticks: hand-ranked rows hold their positions at the
+top of the group, and anything you haven't touched falls in below them by
+recency. Rearranging a row doesn't count as working on it, so it won't disturb
+that fallback ordering.
+
+Several workspaces open on the same directory share one row, because a status
+belongs to the project rather than the window.
+
 ## Settings
 
 Everything works without configuration. To change something, Herdr gives the
@@ -933,6 +1090,19 @@ poll_interval = "2m"
 # either way, so turning this off makes the board quiet rather than blind.
 notifications = true
 ```
+
+The template has every setting, commented, in these groups:
+
+| Settings | What they change |
+|---|---|
+| `poll_interval`, `notifications`, `icons` | how often the watcher asks GitHub, its toasts, and Nerd Font icons |
+| `spec_clone`, `issue_url` | where prototypes are found, and a ticket's tracker link |
+| `[pipeline]`, `[[pipeline.target]]`, `[pipeline.qa]`, `[[pipeline.column]]` | the repository board's columns: the build server, the branches pull requests merge into, the QA instance, and the columns' names and order |
+| `[[ticket.column]]`, `[run]` | the ticket board's columns, and where a run lives and how its state file reads |
+| `[orchestrator]`, `[questions]` | the agent that runs a ticket's team and how it starts; Reply's message and the agents Discuss starts |
+| `[jira]`, `[bitbucket]`, `[reviews]`, `[stack]` | Jira, Bitbucket, the pull requests waiting on your review, and stacked cards; each is off until set |
+| `[broadcast]`, `[close]`, `[accept]` | ready-made broadcast messages, your own check before a ticket closes, and which columns accept |
+| `[keys]` | the key of any action |
 
 A value that is out of range is clamped, and one that makes no sense falls back
 to its default — but either way it says so on stderr rather than ignoring your
@@ -1004,7 +1174,7 @@ ticket, `p` its prototype, `P` its pull request, `Q` reads its open questions
 and `H` hands off a Jira ticket that has no worktree.
 There `s`, `1`–`9` and `v` move a card to another column by hand, and `b` puts
 a card moved by hand back where the board says. `B` broadcasts
-a message to the orchestrators and `U` brings the target branches up to date (see below). `y` copies a
+a message to the orchestrators and `U` brings the target branches up to date (see Talking to every orchestrator, and keeping the target branches current). `y` copies a
 card's context on both boards. `ekanban keys` lists every
 screen's keys, and `[keys]` in the settings rebinds any of them:
 
@@ -1047,15 +1217,16 @@ pointer can do here, the board does itself.
 | click a strip under a card | stacked cards: select it · again: its detail |
 | click "● N need you" | go to the next card that needs you |
 | click a PR or a check | open it in a browser |
-| click the title | open the view switcher (popup only) |
+| click the title | open the view switcher (not in the dock) |
 | click a space | **docked:** go there · **popup:** select it |
 | click it again | popup: go there |
 
 There is no right click: Herdr's pane owns the terminal, so every menu opens
 from a button you can see.
 
-Clicking a space does different things on the two boards on purpose. The dock
-is a strip you glance at on your way somewhere, so one click goes there —
+Clicking a space does different things in the dock and in the popup, on
+purpose. The dock is a strip you glance at on your way somewhere, so one click
+goes there —
 asking for a second would be a second click on every jump you make all day.
 
 The popup is where rows are worked on rather than travelled to: click a row,
@@ -1075,51 +1246,11 @@ on, and having a look further down the board should not change what `1` or
 Taking the mouse also takes drag-to-select; most terminals still allow it with
 shift held.
 
-## Filtering and ordering
+## Commands
 
-`F` narrows the board to whichever status the cursor is on — no picker, since
-you are already standing on the group you want. `F` again, or `esc`, restores
-everything. On the kanban, a click on a column's name does the same. It
-applies to all three views, and the top bar says so with a chip whose `✕`
-lifts it, because an empty board that does not explain itself just looks
-broken.
-
-`O` pushes the board's order onto Herdr: the Spaces sidebar is reordered to
-match, statuses first and then however you arranged them by hand.
-
-That is a deliberate keypress rather than something the board does
-continuously, because reordering somebody's sidebar every time a status changed
-would fight anyone who arranges their spaces themselves. Herdr can filter its
-*Agent* panel by a metadata token — the board's `$status` works there — but not
-its Spaces panel, and plenty of spaces have no agent at all. Moving workspaces
-is the only mechanism that reaches Spaces.
-
-## How state works
-
-Herdr workspace ids (`w4`, `w5`) are reassigned every session, so they're
-useless as a durable key. Statuses are keyed by **canonical directory path**
-instead: a status set today is still on the project when you reopen it next
-week, in a new session, with a different workspace id.
-
-Two axes are deliberately kept apart:
-
-- **Status** is yours, and it groups the board. A live space marked Done sits in
-  the Done group.
-- **Liveness** is Herdr's, and it decides main list vs archive. Close a space in
-  Herdr and it moves behind `a` with its status intact; `enter` reopens it.
-
-Everything lives in one file, `$HERDR_PLUGIN_STATE_DIR/board.json` — status
-definitions and per-directory entries together, written atomically. It's
-hand-editable if you'd rather.
-
-Rows sort by most-recently-touched until you arrange a column by hand with `v`.
-After that the arrangement sticks: hand-ranked rows hold their positions at the
-top of the group, and anything you haven't touched falls in below them by
-recency. Rearranging a row doesn't count as working on it, so it won't disturb
-that fallback ordering.
-
-Several workspaces open on the same directory share one row, because a status
-belongs to the project rather than the window.
+The binary is the plugin's entry points and a set of commands for scripts,
+Herdr's hooks and agents. It is `bin\ekanban.exe` in the plugin's folder, not
+on `PATH`:
 
 ```sh
 ekanban sync            # re-apply stored statuses to workspace tokens
