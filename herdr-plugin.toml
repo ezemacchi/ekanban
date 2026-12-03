@@ -3,9 +3,9 @@ name = "eKanban"
 version = "0.5.0"
 min_herdr_version = "0.7.5"
 description = "A status board over your spaces: todo, in progress, waiting on someone, done - plus any status you invent."
-# Windows fork: every command goes through cmd.exe instead of sh, which Herdr
-# on Windows does not have. cmd expands %HERDR_PLUGIN_ROOT% the way sh -c
-# expanded $HERDR_PLUGIN_ROOT upstream.
+# Windows only: every command goes through cmd.exe, because Herdr on Windows
+# has no sh. cmd expands %HERDR_PLUGIN_ROOT% the way sh -c would expand
+# $HERDR_PLUGIN_ROOT.
 platforms = ["windows"]
 
 [[build]]

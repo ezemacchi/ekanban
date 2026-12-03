@@ -4,7 +4,7 @@ This file is for a coding agent asked to install ekanban for someone, set it up
 for their project, or change its code. The user-facing description is in
 `README.md`.
 
-ekanban is a [Herdr](https://herdr.dev) plugin. This fork runs on **Windows**:
+ekanban is a [Herdr](https://herdr.dev) plugin that runs on **Windows**:
 every command in `herdr-plugin.toml` goes through `cmd /c`, and the manifest
 declares `platforms = ["windows"]`.
 
@@ -33,7 +33,7 @@ herdr plugin list
 a working copy instead (someone developing the plugin):
 
 ```powershell
-git clone -b windows https://github.com/ezemacchi/ekanban
+git clone https://github.com/ezemacchi/ekanban
 cd ekanban
 go build -trimpath -o bin\ekanban.exe .\cmd\ekanban
 herdr plugin link .

@@ -5,9 +5,6 @@
 A [Herdr](https://herdr.dev) plugin: a status board over your spaces, in a popup,
 on a key.
 
-ekanban started as a fork of [herdr-phin-board](https://github.com/phin-tech/herdr-phin-board)
-by Phin Technologies, under the MIT license (see `LICENSE`).
-
 Herdr's own space list tells you what Herdr knows — label, panes, agent state.
 This adds the part only you know: what you've actually started, what's finished,
 and what's parked because you're waiting on a person or something outside the
@@ -19,8 +16,8 @@ machine.
  ▾ Triage (0)
  ▾ Todo (0)
  ▾ In Progress (2)
-   dev-stream             ~/src/github.com/phin-tech/dev-stream                      ·working
-   ekanban       ~/src/github.com/ezemacchi/ekanban                   ·idle
+   dev-stream             ~/src/github.com/example/dev-stream                        ·working
+   ekanban                ~/src/github.com/ezemacchi/ekanban                            ·idle
  ▾ Waiting (2)
    🔔 docs-site           vendor SLA response, chased 2026-07-18                     ·blocked
  ❯ api-gateway            waiting on Dave re: API key                                   ·idle
@@ -800,7 +797,7 @@ For local development, point Herdr at a working tree instead. No build runs,
 so you compile it yourself:
 
 ```powershell
-git clone -b windows https://github.com/ezemacchi/ekanban
+git clone https://github.com/ezemacchi/ekanban
 cd ekanban; go build -trimpath -o bin\ekanban.exe .\cmd\ekanban
 herdr plugin link .
 ```
@@ -863,9 +860,7 @@ command = "ekanban.dock"
 description = "Board on the right"
 ```
 
-It opens as a split to the right of the focused pane. (Upstream's
-`action-dock.sh`, which also reaches hoarder's right-hand dock, needs `sh` and
-is not used by this fork's manifest.)
+It opens as a split to the right of the focused pane.
 
 ### What the narrow rows show
 
@@ -1170,3 +1165,10 @@ repository.
 
 Run the binary directly from any pane inside a Herdr session — it doesn't need
 to be installed as a plugin to work, which makes for a fast inner loop.
+
+## License
+
+MIT, in `LICENSE`. ekanban grew out of
+[herdr-phin-board](https://github.com/phin-tech/herdr-phin-board) by Phin
+Technologies; the code that remains from it is under their copyright, which is
+why `LICENSE` names them too.
